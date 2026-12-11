@@ -31,4 +31,5 @@ ignore = ["B008"]  # FastAPI uses Depends(...) in argument defaults on purpose
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 filterwarnings = ["ignore::DeprecationWarning"]
