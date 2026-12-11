@@ -20,6 +20,7 @@ test('README screenshots', async ({ page, browser }) => {
   await page.getByRole('button', { name: 'I need an account' }).click();
   await page.getByLabel('Email').fill(`shots-${stamp}@example.com`);
   await page.getByLabel(/^Password/).fill('correct-horse-1');
+  await page.getByLabel('Confirm password').fill('correct-horse-1');
   await page.getByRole('button', { name: 'Create account' }).click();
   const profileSaved = page.waitForResponse((r) => r.url().includes('/api/documents/profile') && r.request().method() === 'PUT');
   await page.getByRole('button', { name: 'Explore with sample data' }).click();

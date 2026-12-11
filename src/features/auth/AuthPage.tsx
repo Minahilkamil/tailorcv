@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Field } from '../../components/Field';
+import { PasswordField, PasswordStrength } from '../../components/PasswordField';
 import { useToast } from '../../components/Toast';
 
 interface Props {
@@ -13,11 +14,17 @@ export function AuthPage({ onSubmit, onDemo }: Props) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const toast = useToast();
 
+  const isRegister = mode === 'register';
+  const mismatch = isRegister && confirm.length > 0 && password !== confirm;
+  const canSubmit = !!email && !!password && (!isRegister || password === confirm) && !busy;
+
   const submit = async () => {
+    if (!canSubmit) return;
     setBusy(true);
     setError('');
     try {
@@ -61,32 +68,42 @@ export function AuthPage({ onSubmit, onDemo }: Props) {
           <Field label="Email">
             <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
-          <Field label={mode === 'register' ? 'Password (at least 8 characters)' : 'Password'}>
-            <input
-              type="password"
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && email && password && !busy && submit()}
+          <PasswordField
+            label={isRegister ? 'Password (at least 8 characters)' : 'Password'}
+            value={password}
+            onChange={setPassword}
+            autoComplete={isRegister ? 'new-password' : 'current-password'}
+            onEnter={() => canSubmit && submit()}
+          />
+          {isRegister && <PasswordStrength password={password} />}
+          {isRegister && (
+            <PasswordField
+              label="Confirm password"
+              value={confirm}
+              onChange={setConfirm}
+              autoComplete="new-password"
+              onEnter={() => canSubmit && submit()}
             />
-          </Field>
+          )}
+          {mismatch && <p className="error">Passwords do not match.</p>}
           {error && (
             <p className="error" role="alert">
               {error}
             </p>
           )}
           <div className="row">
-            <button className="btn" disabled={busy || !email || !password} onClick={submit}>
-              {busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
+            <button className="btn" disabled={!canSubmit} onClick={submit}>
+              {busy ? 'Please wait…' : isRegister ? 'Create account' : 'Sign in'}
             </button>
             <button
               className="btn ghost"
               onClick={() => {
-                setMode(mode === 'login' ? 'register' : 'login');
+                setMode(isRegister ? 'login' : 'register');
+                setConfirm('');
                 setError('');
               }}
             >
-              {mode === 'login' ? 'I need an account' : 'I already have an account'}
+              {isRegister ? 'I already have an account' : 'I need an account'}
             </button>
           </div>
           {mode === 'login' && (

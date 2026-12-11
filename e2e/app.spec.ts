@@ -16,6 +16,7 @@ async function register(page: Page, email: string) {
   await page.getByRole('button', { name: 'I need an account' }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel(/^Password/).fill(PASSWORD);
+  await page.getByLabel('Confirm password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
 }
 
@@ -79,7 +80,7 @@ test('sign up, tailor a CV, track it, write a letter, and everything survives a 
   await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).first().click();
   await tab(page, /^Tracker/).click();
   await expect(page.getByText('Acme Ltd')).toBeVisible();
@@ -93,7 +94,7 @@ test('wrong password shows a clear message and a new user starts empty', async (
   await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
 
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill('not-the-password');
+  await page.getByLabel('Password', { exact: true }).fill('not-the-password');
   await page.getByRole('button', { name: 'Sign in' }).first().click();
   await expect(page.getByRole('alert')).toContainText('Wrong email or password');
 
@@ -101,6 +102,7 @@ test('wrong password shows a clear message and a new user starts empty', async (
   await page.getByRole('button', { name: 'I need an account' }).click();
   await page.getByLabel('Email').fill(`e2e-c-${Date.now()}@example.com`);
   await page.getByLabel(/^Password/).fill(PASSWORD);
+  await page.getByLabel('Confirm password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('button', { name: 'Start from scratch' })).toBeVisible();
 });

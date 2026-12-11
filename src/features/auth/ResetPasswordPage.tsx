@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Field } from '../../components/Field';
+import { PasswordField, PasswordStrength } from '../../components/PasswordField';
 import { useToast } from '../../components/Toast';
 import { apiFetch } from '../../lib/api';
 
@@ -75,26 +75,23 @@ export function ResetPasswordPage() {
       <div className="card">
         <h2>Set a new password</h2>
         <p className="hint">Choose a new password of at least 8 characters.</p>
-        <Field label="New password">
-          <input
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && valid && submit()}
-            autoFocus
-          />
-        </Field>
+        <PasswordField
+          label="New password"
+          value={password}
+          onChange={setPassword}
+          autoComplete="new-password"
+          onEnter={() => valid && submit()}
+          autoFocus
+        />
         {tooShort && <p className="error">Password must be at least 8 characters.</p>}
-        <Field label="Confirm new password">
-          <input
-            type="password"
-            autoComplete="new-password"
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && valid && submit()}
-          />
-        </Field>
+        <PasswordStrength password={password} />
+        <PasswordField
+          label="Confirm new password"
+          value={confirm}
+          onChange={setConfirm}
+          autoComplete="new-password"
+          onEnter={() => valid && submit()}
+        />
         {mismatch && <p className="error">Passwords do not match.</p>}
         {error && (
           <p className="error" role="alert">
