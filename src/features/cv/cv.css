@@ -39,14 +39,27 @@
 fieldset { border: 0; padding: 0; margin: 12px 0 0; }
 legend { font-weight: 600; font-size: 13px; color: var(--muted); padding: 0; }
 
+/* Saved-CV list: switch between CVs and manage them (signed-in users only). */
+.cv-list { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 16px; }
+.cv-list select { width: 100%; padding: 9px 11px; border: 1.5px solid var(--line); border-radius: 10px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+.cv-list-actions { gap: 6px; margin-top: 6px; }
+.cv-list-form { margin-top: 12px; }
+.cv-list-form .btn { padding: 6px 14px; }
+
 @media (max-width: 1100px) { .cv-layout { grid-template-columns: 1fr; } .cv-controls { position: static; max-height: none; } }
 
 @media print {
-  @page { size: A4; margin: 0; }
+  /* Page margins come from @page so every page (not just the first) keeps its
+     margins; the paper therefore drops its own padding and fixed A4 width and
+     simply flows across pages. */
+  @page { size: A4; margin: 14mm 15mm; }
   body { background: #fff; }
   .no-print { display: none !important; }
   .cv-layout { display: block; padding: 0; }
   .cv-stage { overflow: visible; padding: 0; }
-  .cv-paper { box-shadow: none; margin: 0; }
+  .cv-paper { width: auto; min-height: 0; padding: 0; box-shadow: none; margin: 0; }
   .cv-paper li { background: none !important; }
+  /* Do not split a section, a job/education block or its heading across pages. */
+  .cv-sec, .cv-item, .cv-head { break-inside: avoid; page-break-inside: avoid; }
+  .cv-sec h2 { break-after: avoid; page-break-after: avoid; }
 }

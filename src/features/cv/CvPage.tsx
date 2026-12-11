@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CvMode, Profile, Project } from '../../types/profile';
 import type { JdKeyword } from '../../types/jd';
 import { CvDocument } from './CvDocument';
+import { CvList } from './CvList';
 import { MODE_LABEL } from './buildSelection';
 import { JdPanel } from '../jd/JdPanel';
 import { analyzeJd } from '../jd/analyzeJd';
 import { fetchAiInfo, fetchAiKeywords, mergeKeywords } from '../jd/aiKeywords';
 import type { AiInfo, AiState } from '../jd/aiKeywords';
 import { selectForJob } from '../jd/selectContent';
-import type { Selection } from '../jd/selectContent';
 import { computeMatch } from '../jd/matchProfile';
 import { SaveToTracker } from './SaveToTracker';
 import type { SaveForm } from './SaveToTracker';
@@ -18,26 +18,36 @@ import { printAsPdf } from '../../lib/printPdf';
 import { isDemo } from '../../lib/mode';
 import { SAMPLE_JD } from '../../data/sampleJd';
 import { FOLLOW_UP_DAYS } from '../tracker/logic';
+import type { CvStore } from './useCvs';
 
 const A4_HEIGHT_PX = (297 * 96) / 25.4;
 
 interface Props {
   profile: Profile;
+  cvs: CvStore;
   onSaveApplication: (a: NewApplication) => void;
   onOpenTracker: () => void;
 }
 
-export function CvPage({ profile, onSaveApplication, onOpenTracker }: Props) {
-  const [jdText, setJdText] = useState('');
-  const [keywords, setKeywords] = useState<JdKeyword[] | null>(null);
-  const [reason, setReason] = useState('');
-  const [mode, setMode] = useState<CvMode>('tech');
-  const [sel, setSel] = useState<Selection>(() => selectForJob(profile, 'tech', []));
+export function CvPage({ profile, cvs, onSaveApplication, onOpenTracker }: Props) {
+  const active = cvs.active;
+  const jdText = active?.jdText ?? '';
+  const keywords = active?.keywords ?? null;
+  const reason = active?.reason ?? '';
+  const mode = active?.mode ?? 'tech';
+
   const [pages, setPages] = useState(1);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [ai, setAi] = useState<AiState>({ status: 'idle' });
   const [aiInfo, setAiInfo] = useState<AiInfo | null>(null);
   const paperRef = useRef<HTMLElement>(null);
+
+  // The default pick for the current mode and keywords. A saved CV that has never been
+  // customized (null bulletIds) falls back to this, so a fresh CV is never empty.
+  const defaults = useMemo(() => selectForJob(profile, mode, keywords ?? []), [profile, mode, keywords]);
+  const bulletIds = active?.bulletIds ?? defaults.bulletIds;
+  const skillOrder = active?.skillOrder ?? defaults.skillOrder;
+  const projectOrder = active?.projectOrder ?? defaults.projectOrder;
 
   const match = useMemo(() => computeMatch(profile, keywords ?? []), [profile, keywords]);
 
@@ -57,12 +67,12 @@ export function CvPage({ profile, onSaveApplication, onOpenTracker }: Props) {
     return () => ro.disconnect();
   }, []);
 
+  const setJdText = (text: string) => cvs.updateActive({ jdText: text });
+
   const tailor = () => {
     const a = analyzeJd(jdText);
-    setKeywords(a.keywords);
-    setReason(a.reason);
-    setMode(a.mode);
-    setSel(selectForJob(profile, a.mode, a.keywords));
+    const s = selectForJob(profile, a.mode, a.keywords);
+    cvs.updateActive({ keywords: a.keywords, reason: a.reason, mode: a.mode, bulletIds: s.bulletIds, skillOrder: s.skillOrder, projectOrder: s.projectOrder });
   };
 
   const improveWithAi = async () => {
@@ -70,10 +80,15 @@ export function CvPage({ profile, onSaveApplication, onOpenTracker }: Props) {
     try {
       const result = await fetchAiKeywords(jdText);
       const merged = mergeKeywords(result.keywords, keywords ?? analyzeJd(jdText).keywords);
-      setKeywords(merged);
-      setMode(result.mode);
-      setReason(result.cached ? 'AI (saved earlier result) read the job ad.' : 'AI read the job ad.');
-      setSel(selectForJob(profile, result.mode, merged));
+      const s = selectForJob(profile, result.mode, merged);
+      cvs.updateActive({
+        keywords: merged,
+        mode: result.mode,
+        reason: result.cached ? 'AI (saved earlier result) read the job ad.' : 'AI read the job ad.',
+        bulletIds: s.bulletIds,
+        skillOrder: s.skillOrder,
+        projectOrder: s.projectOrder,
+      });
       setAi({ status: 'done' });
       fetchAiInfo().then(setAiInfo).catch(() => undefined);
     } catch (e) {
@@ -82,25 +97,26 @@ export function CvPage({ profile, onSaveApplication, onOpenTracker }: Props) {
   };
 
   const changeKeywords = (next: JdKeyword[]) => {
-    setKeywords(next);
-    setSel(selectForJob(profile, mode, next));
+    const s = selectForJob(profile, mode, next);
+    cvs.updateActive({ keywords: next, bulletIds: s.bulletIds, skillOrder: s.skillOrder, projectOrder: s.projectOrder });
   };
 
   const changeMode = (m: CvMode) => {
-    setMode(m);
-    setSel(selectForJob(profile, m, keywords ?? []));
+    const s = selectForJob(profile, m, keywords ?? []);
+    cvs.updateActive({ mode: m, bulletIds: s.bulletIds, skillOrder: s.skillOrder, projectOrder: s.projectOrder });
   };
 
   const toggleBullet = (id: string) =>
-    setSel((s) => ({ ...s, bulletIds: s.bulletIds.includes(id) ? s.bulletIds.filter((x) => x !== id) : [...s.bulletIds, id] }));
+    cvs.updateActive({ bulletIds: bulletIds.includes(id) ? bulletIds.filter((x) => x !== id) : [...bulletIds, id] });
 
   const toggleProject = (p: Project) => {
     const all = p.bullets.map((b) => b.id);
-    setSel((s) => {
-      const on = all.some((id) => s.bulletIds.includes(id));
-      return { ...s, bulletIds: on ? s.bulletIds.filter((id) => !all.includes(id)) : [...s.bulletIds, ...all] };
-    });
+    const on = all.some((id) => bulletIds.includes(id));
+    cvs.updateActive({ bulletIds: on ? bulletIds.filter((id) => !all.includes(id)) : [...bulletIds, ...all] });
   };
+
+  const resetSelection = () =>
+    cvs.updateActive({ bulletIds: defaults.bulletIds, skillOrder: defaults.skillOrder, projectOrder: defaults.projectOrder });
 
   const downloadPdf = () => printAsPdf(profile.personal.fullName);
 
@@ -122,7 +138,7 @@ export function CvPage({ profile, onSaveApplication, onOpenTracker }: Props) {
       matchScore: match.score,
       gaps: match.items.filter((i) => i.evidence === 'none').map((i) => i.keyword.name),
       // A frozen copy: later profile edits must not change what was actually sent.
-      cv: { profile: structuredClone(profile), selection: { mode, bulletIds: sel.bulletIds, skillOrder: sel.skillOrder, projectOrder: sel.projectOrder } },
+      cv: { profile: structuredClone(profile), selection: { mode, bulletIds, skillOrder, projectOrder } },
     });
   };
 
@@ -131,6 +147,17 @@ export function CvPage({ profile, onSaveApplication, onOpenTracker }: Props) {
   return (
     <div className="cv-layout">
       <aside className="card cv-controls no-print">
+        {!isDemo() && (
+          <CvList
+            list={cvs.list}
+            activeId={active?.id ?? null}
+            onSelect={cvs.select}
+            onCreate={cvs.create}
+            onRename={cvs.rename}
+            onDuplicate={cvs.duplicate}
+            onDelete={cvs.remove}
+          />
+        )}
         <h2>Tailor to a job</h2>
         {isDemo() && !jdText && (
           <button className="btn ghost" style={{ marginBottom: 10 }} onClick={() => setJdText(SAMPLE_JD)}>
@@ -145,7 +172,7 @@ export function CvPage({ profile, onSaveApplication, onOpenTracker }: Props) {
           Download PDF
         </button>
         <p className="hint" style={{ marginTop: 8 }}>
-          In the print window choose "Save as PDF", paper A4, margins "None" and turn off "Headers and footers".
+          In the print window choose "Save as PDF", paper A4, margins "Default" and turn off "Headers and footers".
         </p>
 
         <p className={pages === 1 ? 'fit ok' : 'fit warn'} role="status">
@@ -172,28 +199,28 @@ export function CvPage({ profile, onSaveApplication, onOpenTracker }: Props) {
           {profile.projects.map((p) => (
             <div key={p.id}>
               <label className="pick project">
-                <input type="checkbox" checked={p.bullets.some((b) => sel.bulletIds.includes(b.id))} onChange={() => toggleProject(p)} />
+                <input type="checkbox" checked={p.bullets.some((b) => bulletIds.includes(b.id))} onChange={() => toggleProject(p)} />
                 {p.name}
               </label>
               {p.bullets.map((b) => (
                 <label className="pick bullet" key={b.id} onMouseEnter={() => setHoverId(b.id)} onMouseLeave={() => setHoverId(null)}>
                   <input
                     type="checkbox"
-                    checked={sel.bulletIds.includes(b.id)}
+                    checked={bulletIds.includes(b.id)}
                     onChange={() => toggleBullet(b.id)}
                     onFocus={() => setHoverId(b.id)}
                     onBlur={() => setHoverId(null)}
                   />
                   <span>
                     {b.text.length > 70 ? `${b.text.slice(0, 70)}…` : b.text}
-                    {sel.why[b.id] && <small className="why">Matches: {sel.why[b.id].join(', ')}</small>}
+                    {defaults.why[b.id] && <small className="why">Matches: {defaults.why[b.id].join(', ')}</small>}
                   </span>
                 </label>
               ))}
             </div>
           ))}
         </fieldset>
-        <button className="btn ghost" style={{ marginTop: 12 }} onClick={() => setSel(selectForJob(profile, mode, keywords ?? []))}>
+        <button className="btn ghost" style={{ marginTop: 12 }} onClick={resetSelection}>
           Reset selection
         </button>
       </aside>
@@ -202,7 +229,7 @@ export function CvPage({ profile, onSaveApplication, onOpenTracker }: Props) {
         <CvDocument
           ref={paperRef}
           profile={profile}
-          selection={{ mode, bulletIds: sel.bulletIds, skillOrder: sel.skillOrder, projectOrder: sel.projectOrder }}
+          selection={{ mode, bulletIds, skillOrder, projectOrder }}
           highlightId={hoverId}
           onBulletClick={toggleBullet}
         />

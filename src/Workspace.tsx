@@ -7,6 +7,7 @@ import { TrackerPage } from './features/tracker/TrackerPage';
 import { WritePage } from './features/write/WritePage';
 import { useAnswers } from './features/write/useAnswers';
 import { useApplications } from './features/tracker/useApplications';
+import { useCvs } from './features/cv/useCvs';
 import { isFollowUpDue } from './features/tracker/logic';
 import { todayISO } from './lib/dates';
 import { Loading } from './components/Loading';
@@ -28,6 +29,7 @@ export function Workspace({ email, onLogout, demo = false }: Props) {
   const api = useProfile();
   const tracker = useApplications();
   const answers = useAnswers();
+  const cvs = useCvs();
   const [page, setPage] = useState<Page>('profile');
   const [saveError, setSaveError] = useState('');
   const [confirmSignOut, setConfirmSignOut] = useState(false);
@@ -48,7 +50,7 @@ export function Workspace({ email, onLogout, demo = false }: Props) {
     };
   }, [toast]);
 
-  if (api.loadError || tracker.loadError || answers.loadError) {
+  if (api.loadError || tracker.loadError || answers.loadError || cvs.loadError) {
     return (
       <main className="welcome">
         <div className="card">
@@ -67,7 +69,7 @@ export function Workspace({ email, onLogout, demo = false }: Props) {
     );
   }
 
-  if (!api.loaded || !tracker.loaded || !answers.loaded) return <Loading />;
+  if (!api.loaded || !tracker.loaded || !answers.loaded || !cvs.loaded) return <Loading />;
   if (!api.profile) return <Welcome onStart={api.replace} onLogout={onLogout} />;
   const profile = api.profile;
   const dueCount = tracker.apps.filter((a) => isFollowUpDue(a, todayISO())).length;
@@ -126,7 +128,7 @@ export function Workspace({ email, onLogout, demo = false }: Props) {
         </p>
       )}
       {page === 'profile' && <ProfilePage profile={profile} status={api.status} update={api.update} replace={api.replace} reset={api.reset} />}
-      {page === 'cv' && <CvPage profile={profile} onSaveApplication={tracker.add} onOpenTracker={() => setPage('tracker')} />}
+      {page === 'cv' && <CvPage profile={profile} cvs={cvs} onSaveApplication={tracker.add} onOpenTracker={() => setPage('tracker')} />}
       {page === 'write' && (
         <WritePage apps={tracker.apps} answers={answers.answers} setAnswers={answers.setAnswers} updateApp={tracker.update} name={profile.personal.fullName} />
       )}

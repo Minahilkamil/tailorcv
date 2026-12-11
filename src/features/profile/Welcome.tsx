@@ -3,6 +3,7 @@ import type { Profile } from '../../types/profile';
 import { createEmptyProfile } from '../../data/emptyProfile';
 import { createSampleProfile } from '../../data/sampleProfile';
 import { importProfile } from '../../lib/profileIO';
+import { isDemo } from '../../lib/mode';
 
 export function Welcome({ onStart, onLogout }: { onStart: (p: Profile) => void; onLogout?: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -24,7 +25,7 @@ export function Welcome({ onStart, onLogout }: { onStart: (p: Profile) => void; 
         <h2>Paste a job description. Get a CV built for it.</h2>
         <p className="hint">
           You write your facts once in a master profile. For each job, TailorCV picks the most relevant projects and bullets from it. It never invents
-          anything. Your data stays in this browser.
+          anything. {isDemo() ? 'Your data stays in this browser.' : 'Your data is saved to your account.'}
         </p>
         <div className="row">
           <button className="btn" onClick={() => onStart(createEmptyProfile())}>

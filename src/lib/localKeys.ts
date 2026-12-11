@@ -10,4 +10,5 @@ export const DEMO_KEYS = {
   profile: 'tailorcv:demo:profile',
   applications: 'tailorcv:demo:applications',
   answers: 'tailorcv:demo:answers',
+  cvs: 'tailorcv:demo:cvs',
 } as const;

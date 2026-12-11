@@ -4,8 +4,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import settings
-from .db import Base, engine
+from .db import Base, SessionLocal, engine
 from .routers import ai, auth, documents, publish
+from .routers.documents import migrate_default_cvs
 
 
 @asynccontextmanager
@@ -16,6 +17,8 @@ async def lifespan(_: FastAPI):
             '  python -c "import secrets; print(secrets.token_urlsafe(48))"'
         )
     Base.metadata.create_all(engine)  # creates the tables on first run
+    with SessionLocal() as db:  # migration: every existing user gets one saved CV (safe to run twice)
+        migrate_default_cvs(db)
     yield
 
 

@@ -10,8 +10,11 @@ import type { ApplicationRepository } from './applicationStorage';
 import { createLocalAnswerRepo } from './answerStorage';
 import type { AnswerRepository } from './answerStorage';
 import type { AnswerEntry } from '../features/write/answers';
+import { createLocalCvRepo } from './cvStorage';
+import type { CvRepository } from './cvStorage';
+import type { SavedCv } from '../types/cv';
 
-type Kind = 'profile' | 'applications' | 'answers';
+type Kind = 'profile' | 'applications' | 'answers' | 'cvs';
 
 // Loading THROWS when the server is unreachable. That is deliberate: "no data yet" and
 // "could not load" must never look the same, or a network error could lead to overwriting real data.
@@ -46,6 +49,10 @@ const api = {
     load: () => read<AnswerEntry[]>('answers'),
     save: (l: AnswerEntry[]) => write('answers', l),
   } satisfies AnswerRepository,
+  cvs: {
+    load: async () => (await read<SavedCv[]>('cvs')) ?? [],
+    save: (c: SavedCv[]) => write('cvs', c),
+  } satisfies CvRepository,
 };
 
 // Demo mode: same interfaces, but the data stays in this browser and never touches the server.
@@ -53,6 +60,7 @@ const demo = {
   profile: createLocalProfileRepo(DEMO_KEYS.profile),
   applications: createLocalApplicationRepo(DEMO_KEYS.applications),
   answers: createLocalAnswerRepo(DEMO_KEYS.answers),
+  cvs: createLocalCvRepo(DEMO_KEYS.cvs),
 };
 
 const pick = () => (isDemo() ? demo : api);
@@ -69,4 +77,8 @@ export const applicationRepo: ApplicationRepository = {
 export const answerRepo: AnswerRepository = {
   load: () => pick().answers.load(),
   save: (l) => pick().answers.save(l),
+};
+export const cvRepo: CvRepository = {
+  load: () => pick().cvs.load(),
+  save: (c) => pick().cvs.save(c),
 };

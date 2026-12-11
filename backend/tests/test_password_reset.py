@@ -125,6 +125,6 @@ def test_forgot_password_rate_limit(client: TestClient):
     _clear_rate_limits()
     for i in range(5):
         r = client.post("/api/auth/forgot-password", json={"email": "rate@example.com"})
-        assert r.status_code == 200, f"request {i+1} should pass"
+        assert r.status_code == 200, f"request {i + 1} should pass"
     sixth = client.post("/api/auth/forgot-password", json={"email": "rate@example.com"})
     assert sixth.status_code == 429

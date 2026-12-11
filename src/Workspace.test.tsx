@@ -27,6 +27,35 @@ vi.mock('./features/tracker/useApplications', () => ({
 vi.mock('./features/write/useAnswers', () => ({
   useAnswers: () => ({ answers: [], loaded: true, loadError: false, setAnswers: () => {} }),
 }));
+vi.mock('./features/cv/useCvs', () => {
+  const cv = {
+    id: 'cv-1',
+    name: 'My CV',
+    createdAt: '',
+    updatedAt: '',
+    jdText: '',
+    keywords: null,
+    reason: '',
+    mode: 'tech',
+    bulletIds: null,
+    skillOrder: null,
+    projectOrder: null,
+  };
+  return {
+    useCvs: () => ({
+      loaded: true,
+      loadError: false,
+      list: [cv],
+      active: cv,
+      select: () => {},
+      create: () => {},
+      rename: () => {},
+      duplicate: () => {},
+      remove: () => {},
+      updateActive: () => {},
+    }),
+  };
+});
 
 afterEach(cleanup);
 

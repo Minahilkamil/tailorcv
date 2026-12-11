@@ -1,7 +1,29 @@
 # TailorCV
 
+**Live app:** <https://tailorcv-izje.vercel.app>
+
 Paste a job description, get a CV re-rendered for that job. The AI only *selects*
 from your verified master profile; it never writes new claims.
+
+## What it does
+- **Master profile:** write your facts once — summary, skills, projects, bullets, education, certificates.
+- **Tailor per job:** paste a job ad; the analyzer finds must-have vs nice-to-have skills and the selection engine picks the most relevant projects and bullets.
+- **Match score and honest gaps:** see how well you fit and which required skills your profile does not show.
+- **Many CVs:** keep one tailored CV per application and switch between them.
+- **Application tracker:** save the exact CV you sent, get follow-up reminders, and draft a cover letter from your own facts.
+- **Download a real PDF:** save the CV as an A4 PDF with selectable text and clickable links.
+
+## Try the demo (no account)
+Click **"Try the demo (no account)"** on the landing page. It loads made-up sample data
+in your browser tab so a recruiter can try the whole flow — no sign-up needed. Anything
+you type in the demo stays in the browser and is never sent to the server.
+
+## Tech stack
+- **Frontend:** React + TypeScript + Vite (deployed on Vercel)
+- **Backend:** Python FastAPI + SQLAlchemy 2.0
+- **Database:** Neon Postgres (SQLite for local runs and the E2E tests)
+- **Tests:** Vitest (unit), Playwright (end-to-end), pytest (backend)
+- **CI:** GitHub Actions
 
 ## What it looks like
 | | |

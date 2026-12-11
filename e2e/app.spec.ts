@@ -241,3 +241,56 @@ test('account settings: delete the account, then signing in fails', async ({ pag
   await page.getByRole('button', { name: 'Sign in' }).first().click();
   await expect(page.getByRole('alert')).toContainText('Wrong email or password');
 });
+
+test('multiple CVs: create two, switch between them, both survive a reload, delete one', async ({ page }) => {
+  const email = `e2e-cvs-${Date.now()}@example.com`;
+  await register(page, email);
+  await page.getByRole('button', { name: 'Explore with sample data' }).click();
+  await expect(page.getByRole('heading', { name: 'Master profile' })).toBeVisible();
+
+  await tab(page, /^CV$/).click();
+  const saved = () => page.waitForResponse((r) => r.url().includes('/api/documents/cvs') && r.request().method() === 'PUT');
+  const picker = page.getByLabel('Saved CVs');
+  const options = picker.locator('option');
+  await expect(picker).toBeVisible();
+  await expect(options).toHaveText(['My CV']);
+
+  // Rename the default CV, then tailor it to one job ad
+  await page.getByRole('button', { name: 'Rename' }).click();
+  await page.getByLabel('New name').fill('Frontend role at Acme');
+  const renamed = saved();
+  await page.getByRole('button', { name: 'Save name' }).click();
+  await renamed;
+  await expect(page.getByText('Renamed to “Frontend role at Acme”.')).toBeVisible();
+  await page.getByLabel('Job description').fill(JD);
+
+  // A second, independent CV
+  await page.getByRole('button', { name: 'New CV' }).click();
+  await page.getByLabel('New CV name').fill('Data role at Globex');
+  const created = saved();
+  await page.getByRole('button', { name: 'Create CV' }).click();
+  await created;
+  await expect(page.getByText('Created “Data role at Globex”.')).toBeVisible();
+  await expect(options).toHaveText(['Frontend role at Acme', 'Data role at Globex']);
+  await expect(page.getByLabel('Job description')).toHaveValue(''); // the new CV starts blank
+
+  // Reload: both CVs come back, and the first one kept its tailoring
+  await page.reload();
+  await tab(page, /^CV$/).click();
+  await expect(options).toHaveText(['Frontend role at Acme', 'Data role at Globex']);
+  await expect(page.getByLabel('Job description')).toHaveValue(JD);
+
+  // Switch to the other CV and back
+  await picker.selectOption({ label: 'Data role at Globex' });
+  await expect(page.getByLabel('Job description')).toHaveValue('');
+  await picker.selectOption({ label: 'Frontend role at Acme' });
+  await expect(page.getByLabel('Job description')).toHaveValue(JD);
+
+  // Delete the active CV (with confirmation); the other one stays
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  const deleted = saved();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete CV' }).click();
+  await deleted;
+  await expect(page.getByText('Deleted “Frontend role at Acme”.')).toBeVisible();
+  await expect(options).toHaveText(['Data role at Globex']);
+});
