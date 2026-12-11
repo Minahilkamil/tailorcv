@@ -76,6 +76,7 @@ test('sign up, tailor a CV, track it, write a letter, and everything survives a 
 
   // Sign out and back in as the same user
   await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
@@ -89,6 +90,7 @@ test('wrong password shows a clear message and a new user starts empty', async (
   await register(page, email);
   await page.getByRole('button', { name: 'Start from scratch' }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
 
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('not-the-password');

@@ -9,6 +9,7 @@ import { PublicProfilePage } from './features/share/PublicProfilePage';
 import { matchPublicPath } from './features/share/publicPath';
 import { Workspace } from './Workspace';
 import { Loading } from './components/Loading';
+import { useToast } from './components/Toast';
 import { isDemo } from './lib/mode';
 
 export default function App() {
@@ -26,6 +27,12 @@ export default function App() {
 function AuthedApp() {
   const { state, authenticate, logout, retry } = useAuth();
   const [demo, setDemo] = useState(isDemo());
+  const toast = useToast();
+
+  const onSubmit = async (mode: 'login' | 'register', email: string, password: string) => {
+    await authenticate(mode, email, password);
+    toast.success(mode === 'login' ? 'Welcome back!' : 'Account created. Welcome to TailorCV!');
+  };
 
   if (demo) {
     return (
@@ -70,7 +77,7 @@ function AuthedApp() {
   if (state.status === 'out') {
     return (
       <AuthPage
-        onSubmit={authenticate}
+        onSubmit={onSubmit}
         onDemo={() => {
           startDemo();
           setDemo(true);

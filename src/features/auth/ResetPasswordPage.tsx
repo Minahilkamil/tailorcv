@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Field } from '../../components/Field';
+import { useToast } from '../../components/Toast';
 import { apiFetch } from '../../lib/api';
 
 function useToken() {
@@ -14,6 +15,7 @@ export function ResetPasswordPage() {
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
 
   const mismatch = confirm.length > 0 && password !== confirm;
   const tooShort = password.length > 0 && password.length < 8;
@@ -27,6 +29,7 @@ export function ResetPasswordPage() {
         body: JSON.stringify({ token, new_password: password }),
       });
       setDone(true);
+      toast.success('Password updated.');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong.');
       setBusy(false);

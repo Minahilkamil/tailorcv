@@ -10,6 +10,8 @@ import { useApplications } from './features/tracker/useApplications';
 import { isFollowUpDue } from './features/tracker/logic';
 import { todayISO } from './lib/dates';
 import { Loading } from './components/Loading';
+import { ConfirmDialog } from './components/ConfirmDialog';
+import { useToast } from './components/Toast';
 import { SharePage } from './features/share/SharePage';
 
 type Page = 'profile' | 'cv' | 'tracker' | 'write' | 'share';
@@ -27,9 +29,15 @@ export function Workspace({ email, onLogout, demo = false }: Props) {
   const answers = useAnswers();
   const [page, setPage] = useState<Page>('profile');
   const [saveError, setSaveError] = useState('');
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const toast = useToast();
 
   useEffect(() => {
-    const onError = (e: Event) => setSaveError((e as CustomEvent<string>).detail || 'Save failed.');
+    const onError = (e: Event) => {
+      const message = (e as CustomEvent<string>).detail || 'Save failed.';
+      setSaveError(message);
+      toast.error(message);
+    };
     const onOk = () => setSaveError('');
     window.addEventListener('tailorcv:save-error', onError);
     window.addEventListener('tailorcv:save-ok', onOk);
@@ -37,7 +45,7 @@ export function Workspace({ email, onLogout, demo = false }: Props) {
       window.removeEventListener('tailorcv:save-error', onError);
       window.removeEventListener('tailorcv:save-ok', onOk);
     };
-  }, []);
+  }, [toast]);
 
   if (api.loadError || tracker.loadError || answers.loadError) {
     return (
@@ -93,7 +101,7 @@ export function Workspace({ email, onLogout, demo = false }: Props) {
         </nav>
         <div className="who">
           {demo ? <span className="demo-pill">Demo mode</span> : <span className="muted">{email}</span>}
-          <button className="tab" onClick={onLogout}>
+          <button className="tab" onClick={() => (demo ? onLogout() : setConfirmSignOut(true))}>
             {demo ? 'Exit demo' : 'Sign out'}
           </button>
         </div>
@@ -118,6 +126,19 @@ export function Workspace({ email, onLogout, demo = false }: Props) {
       )}
       {page === 'share' && !demo && <SharePage profile={profile} />}
       {page === 'tracker' && <TrackerPage apps={tracker.apps} update={tracker.update} setStatus={tracker.setStatus} remove={tracker.remove} />}
+      <ConfirmDialog
+        open={confirmSignOut}
+        title="Sign out?"
+        confirmLabel="Sign out"
+        onCancel={() => setConfirmSignOut(false)}
+        onConfirm={() => {
+          setConfirmSignOut(false);
+          toast.info('You have been signed out.');
+          onLogout();
+        }}
+      >
+        You will need to sign in again to access your saved CVs.
+      </ConfirmDialog>
     </>
   );
 }

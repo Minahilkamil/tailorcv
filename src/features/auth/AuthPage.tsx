@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Field } from '../../components/Field';
+import { useToast } from '../../components/Toast';
 
 interface Props {
   onSubmit: (mode: 'login' | 'register', email: string, password: string) => Promise<void>;
@@ -14,6 +15,7 @@ export function AuthPage({ onSubmit, onDemo }: Props) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
 
   const submit = async () => {
     setBusy(true);
@@ -21,7 +23,9 @@ export function AuthPage({ onSubmit, onDemo }: Props) {
     try {
       await onSubmit(mode, email, password);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong.');
+      const message = e instanceof Error ? e.message : 'Something went wrong.';
+      setError(message);
+      toast.error(message);
       setBusy(false);
     }
   };
