@@ -1,0 +1,52 @@
+/* The CV itself is always white on A4, independent of the app's light/dark theme. */
+.cv-paper {
+  width: 210mm;
+  min-height: 297mm;
+  padding: 14mm 15mm;
+  background: #fff;
+  color: #1a1a1a;
+  font: 10pt/1.4 Calibri, Arial, Helvetica, sans-serif;
+  box-shadow: 0 6px 28px rgba(60, 30, 90, 0.18);
+  box-sizing: border-box;
+}
+.cv-paper h1 { font: 700 20pt/1.1 Calibri, Arial, sans-serif; margin: 0 0 4px; color: #2e2147; }
+.cv-contact { margin: 0 0 6px; color: #444; font-size: 9.5pt; }
+.cv-contact a { color: inherit; text-decoration: none; }
+.cv-sec { margin-top: 10px; }
+.cv-sec h2 { font: 700 10.5pt Calibri, Arial, sans-serif; margin: 0 0 4px; padding-bottom: 2px; border-bottom: 1.2pt solid #8e6cc4; color: #2e2147; }
+.cv-sec p { margin: 0; }
+.cv-item { margin-top: 5px; }
+.cv-head { display: flex; justify-content: space-between; gap: 12px; }
+.cv-head span { color: #555; font-style: italic; text-align: right; }
+.cv-paper ul { margin: 2px 0 0; padding-left: 16px; }
+.cv-paper li { margin-bottom: 1px; }
+.cv-paper li.clickable { cursor: pointer; border-radius: 3px; transition: background 0.12s; }
+.cv-paper li.clickable:hover, .cv-paper li.hl { background: #f1e8fc; }
+
+/* Page controls */
+.cv-layout { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 24px; padding: 24px; align-items: start; }
+.cv-controls { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+.cv-stage { overflow: auto; padding-bottom: 24px; }
+.mode { display: flex; gap: 8px; align-items: center; padding: 6px 0; }
+.mode input, .pick input { width: auto; }
+.fit { font-weight: 600; margin: 12px 0; }
+.fit.ok { color: #2f8a64; }
+.fit.warn { color: var(--danger); }
+.pick { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; font-size: 13px; }
+.pick.project { font-weight: 600; margin-top: 8px; }
+.pick.bullet { padding-left: 22px; color: var(--muted); }
+.warnbox { background: var(--blush); border-radius: 10px; padding: 8px 12px; font-size: 13px; margin: 10px 0; }
+fieldset { border: 0; padding: 0; margin: 12px 0 0; }
+legend { font-weight: 600; font-size: 13px; color: var(--muted); padding: 0; }
+
+@media (max-width: 1100px) { .cv-layout { grid-template-columns: 1fr; } .cv-controls { position: static; max-height: none; } }
+
+@media print {
+  @page { size: A4; margin: 0; }
+  body { background: #fff; }
+  .no-print { display: none !important; }
+  .cv-layout { display: block; padding: 0; }
+  .cv-stage { overflow: visible; padding: 0; }
+  .cv-paper { box-shadow: none; margin: 0; }
+  .cv-paper li { background: none !important; }
+}

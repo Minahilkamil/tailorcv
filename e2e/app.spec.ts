@@ -1,0 +1,184 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+const PASSWORD = 'correct-horse-1';
+const JD = `Junior Full Stack Developer
+Essential:
+- React and SQL
+- Git
+Desirable:
+- Docker`;
+
+const tab = (page: Page, name: RegExp) => page.locator('.appnav').getByRole('button', { name });
+
+async function register(page: Page, email: string) {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'I need an account' }).click();
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel(/^Password/).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Create account' }).click();
+}
+
+test('sign up, tailor a CV, track it, write a letter, and everything survives a reload and a new login', async ({ page }) => {
+  const email = `e2e-${Date.now()}@example.com`;
+  await register(page, email);
+
+  // Welcome screen -> sample data
+  await page.getByRole('button', { name: 'Explore with sample data' }).click();
+  await expect(page.getByRole('heading', { name: 'Master profile' })).toBeVisible();
+  await expect(page.getByLabel('Full name')).toHaveValue('Alex Morgan');
+
+  // CV tab: paste the job ad and tailor
+  await tab(page, /^CV$/).click();
+  await page.getByLabel('Job description').fill(JD);
+  await page.getByRole('button', { name: 'Tailor my CV' }).click();
+  await expect(page.getByText('Must-have')).toBeVisible();
+  await expect(page.getByText('Not in your profile:')).toContainText('Docker'); // honest gap list
+  const paper = page.locator('article.cv-paper');
+  await expect(paper).toContainText('Alex Morgan');
+  await expect(paper).toContainText('Study Planner');
+
+  // Removing a bullet by clicking it on the CV
+  const bullet = paper.locator('li.clickable').first();
+  const bulletText = (await bullet.textContent())!.trim();
+  await bullet.click();
+  await expect(paper).not.toContainText(bulletText);
+
+  // AI is not configured on this test server, so the button is off and says why
+  await expect(page.getByText('AI is not set up on the server')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Improve with AI' })).toBeDisabled();
+
+  // Save to tracker (wait for the server save before reloading)
+  await page.getByLabel('Company').fill('Acme Ltd');
+  const saved = page.waitForResponse((r) => r.url().includes('/api/documents/applications') && r.request().method() === 'PUT');
+  await page.getByRole('button', { name: 'Save to tracker' }).click();
+  await saved;
+  await expect(page.getByRole('button', { name: 'Saved. Open tracker' })).toBeVisible();
+
+  // Tracker shows it; the exact CV that was sent can be viewed
+  await tab(page, /^Tracker/).click();
+  await expect(page.getByText('Acme Ltd')).toBeVisible();
+  await page.getByRole('button', { name: /Acme Ltd/ }).click();
+  await page.getByRole('button', { name: 'View the CV I sent' }).click();
+  await expect(page.locator('article.cv-paper')).toContainText('Alex Morgan');
+  await page.getByRole('button', { name: 'Back to tracker' }).click();
+
+  // Write tab: draft built from the saved application
+  await tab(page, /^Write$/).click();
+  await expect(page.getByLabel('Draft')).toHaveValue(/Dear Hiring Manager/);
+  await expect(page.getByLabel('Draft')).toHaveValue(/Acme Ltd/);
+  await expect(page.getByLabel('Draft')).not.toHaveValue(/Docker/);
+
+  // Reload: still signed in, data comes back from the server
+  await page.reload();
+  await tab(page, /^Tracker/).click();
+  await expect(page.getByText('Acme Ltd')).toBeVisible();
+
+  // Sign out and back in as the same user
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).first().click();
+  await tab(page, /^Tracker/).click();
+  await expect(page.getByText('Acme Ltd')).toBeVisible();
+});
+
+test('wrong password shows a clear message and a new user starts empty', async ({ page }) => {
+  const email = `e2e-b-${Date.now()}@example.com`;
+  await register(page, email);
+  await page.getByRole('button', { name: 'Start from scratch' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill('not-the-password');
+  await page.getByRole('button', { name: 'Sign in' }).first().click();
+  await expect(page.getByRole('alert')).toContainText('Wrong email or password');
+
+  // A different account never sees the first user's data
+  await page.getByRole('button', { name: 'I need an account' }).click();
+  await page.getByLabel('Email').fill(`e2e-c-${Date.now()}@example.com`);
+  await page.getByLabel(/^Password/).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('button', { name: 'Start from scratch' })).toBeVisible();
+});
+
+test('demo mode: try the tool without an account, and nothing touches the server', async ({ page }) => {
+  const dataCalls: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().includes('/api/documents') || r.url().includes('/api/ai')) dataCalls.push(r.url());
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Try the demo (no account)' }).click();
+  await expect(page.getByText('Demo mode', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Full name')).toHaveValue('Alex Morgan'); // sample data is preloaded
+
+  await tab(page, /^CV$/).click();
+  await page.getByRole('button', { name: 'Use a sample job ad' }).click();
+  await page.getByRole('button', { name: 'Tailor my CV' }).click();
+  await expect(page.getByText('Must-have')).toBeVisible();
+  await expect(page.locator('article.cv-paper')).toContainText('Study Planner');
+  await expect(page.getByRole('button', { name: 'Improve with AI' })).toBeDisabled();
+
+  // The Share tab (needs an account) is not offered in the demo
+  await expect(tab(page, /^Share$/)).toHaveCount(0);
+
+  // The demo survives a reload in the same tab, then exits cleanly
+  await page.reload();
+  await expect(page.getByText('Demo mode', { exact: true })).toBeVisible();
+  await page.locator('.appnav').getByRole('button', { name: 'Exit demo' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+
+  expect(dataCalls).toEqual([]);
+});
+
+test('public page: publish, respect privacy choices, follow profile edits, unpublish', async ({ page, browser }) => {
+  const slug = `alex-e2e-${Date.now()}`;
+  await register(page, `e2e-pub-${Date.now()}@example.com`);
+  // The profile autosaves after a short delay; wait until the server has it before publishing.
+  const profileSaved = page.waitForResponse((r) => r.url().includes('/api/documents/profile') && r.request().method() === 'PUT');
+  await page.getByRole('button', { name: 'Explore with sample data' }).click();
+  await expect(page.getByLabel('Full name')).toHaveValue('Alex Morgan');
+  await profileSaved;
+
+  // Publish from the Share tab (email is off by default)
+  await tab(page, /^Share$/).click();
+  await page.getByLabel('Link name').fill(slug);
+  await page.getByLabel(/Published: anyone/).check();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Saved. Your page is live.')).toBeVisible();
+
+  // A visitor with NO account (fresh browser context) can see it
+  const visitor = await browser.newContext({ baseURL: page.url().split('/').slice(0, 3).join('/') });
+  const pub = await visitor.newPage();
+  await pub.goto(`/u/${slug}`);
+  await expect(pub.getByRole('heading', { name: 'Alex Morgan' })).toBeVisible();
+  await expect(pub.getByText('Study Planner')).toBeVisible();
+  await expect(pub.getByText('alex.morgan@example.com')).toHaveCount(0); // private by default
+  await expect(pub.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+
+  // Turn the email on: the page follows
+  await page.getByLabel('Email', { exact: true }).check();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Saved. Your page is live.')).toBeVisible();
+  await pub.reload();
+  await expect(pub.getByText('alex.morgan@example.com')).toBeVisible();
+
+  // A profile edit shows up on the public page without republishing
+  await tab(page, /^Profile$/).click();
+  const edited = page.waitForResponse((r) => r.url().includes('/api/documents/profile') && r.request().method() === 'PUT');
+  await page.getByLabel('Full name').fill('Alex Changed');
+  await edited;
+  await pub.reload();
+  await expect(pub.getByRole('heading', { name: 'Alex Changed' })).toBeVisible();
+
+  // Unpublish: the page disappears
+  await tab(page, /^Share$/).click();
+  await page.getByLabel(/Published: anyone/).uncheck();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Saved. Your page is not public.')).toBeVisible();
+  await pub.reload();
+  await expect(pub.getByText('This page is not available')).toBeVisible();
+  await visitor.close();
+});
