@@ -66,6 +66,8 @@ input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px
 .chip { background: var(--lilac-soft); border-radius: 999px; padding: 4px 6px 4px 12px; display: inline-flex; align-items: center; gap: 4px; }
 .chip button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; padding: 0 6px; }
 .error { color: var(--danger); font-weight: 600; }
+.danger-zone { border-color: var(--danger); margin-top: 20px; }
+.danger-zone h2 { color: var(--danger); }
 .loading { padding: 40px; color: var(--muted); }
 
 /* ---- Password field (show/hide toggle + strength) ---- */

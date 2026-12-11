@@ -3,16 +3,26 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..db import get_db
 from ..emailer import send_reset_email
-from ..models import PasswordResetToken, User
-from ..schemas import ForgotPasswordIn, LoginIn, MeOut, MessageOut, RegisterIn, ResetPasswordIn, TokenOut
+from ..models import AiUsage, Document, PasswordResetToken, PublicProfile, User
+from ..schemas import (
+    ChangePasswordIn,
+    DeleteAccountIn,
+    ForgotPasswordIn,
+    LoginIn,
+    MeOut,
+    MessageOut,
+    RegisterIn,
+    ResetPasswordIn,
+    TokenOut,
+)
 from ..security import DUMMY_HASH, create_access_token, get_current_user, hash_password, verify_password
-from ..throttle import forgot_password_limiter, login_throttle
+from ..throttle import account_limiter, forgot_password_limiter, login_throttle
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -112,3 +122,52 @@ def reset_password(body: ResetPasswordIn, db: Session = Depends(get_db)) -> Mess
     )
     db.commit()
     return MessageOut(message="Your password has been reset. You can now sign in.")
+
+
+def _too_many_wrong_attempts(email: str) -> None:
+    """Raise 429 when this account has had too many wrong-password tries, like login does."""
+    wait = login_throttle.blocked_for(email)
+    if wait:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            f"Too many wrong attempts. Try again in {max(1, wait // 60)} minute(s).",
+            headers={"Retry-After": str(wait)},
+        )
+
+
+@router.post("/change-password", response_model=MessageOut)
+def change_password(
+    body: ChangePasswordIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> MessageOut:
+    if not account_limiter.is_allowed(f"change-password|{user.id}"):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many requests. Try again later.")
+    _too_many_wrong_attempts(user.email)
+    if not verify_password(body.current_password, user.password_hash):
+        login_throttle.record_failure(user.email)
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Your current password is incorrect.")
+    login_throttle.reset(user.email)
+    user.password_hash = hash_password(body.new_password)
+    db.commit()
+    return MessageOut(message="Password updated.")
+
+
+@router.delete("/account", response_model=MessageOut)
+def delete_account(
+    body: DeleteAccountIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> MessageOut:
+    if not account_limiter.is_allowed(f"delete-account|{user.id}"):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many requests. Try again later.")
+    _too_many_wrong_attempts(user.email)
+    confirmed = body.password.strip().upper() == "DELETE" or verify_password(body.password, user.password_hash)
+    if not confirmed:
+        login_throttle.record_failure(user.email)
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "That password is not correct.")
+    login_throttle.reset(user.email)
+
+    # Delete everything this account owns. SQLite does not enforce ON DELETE CASCADE by default,
+    # so the child rows are removed explicitly here (this also works on Neon/Postgres).
+    for model in (Document, AiUsage, PasswordResetToken, PublicProfile):
+        db.execute(delete(model).where(model.user_id == user.id))
+    db.delete(user)
+    db.commit()
+    return MessageOut(message="Your account has been deleted.")

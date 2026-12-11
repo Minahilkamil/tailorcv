@@ -13,8 +13,9 @@ import { Loading } from './components/Loading';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { useToast } from './components/Toast';
 import { SharePage } from './features/share/SharePage';
+import { AccountPage } from './features/account/AccountPage';
 
-type Page = 'profile' | 'cv' | 'tracker' | 'write' | 'share';
+type Page = 'profile' | 'cv' | 'tracker' | 'write' | 'share' | 'account';
 
 interface Props {
   email: string;
@@ -98,6 +99,11 @@ export function Workspace({ email, onLogout, demo = false }: Props) {
               Share
             </button>
           )}
+          {!demo && (
+            <button className={page === 'account' ? 'tab active' : 'tab'} onClick={() => setPage('account')}>
+              Account
+            </button>
+          )}
         </nav>
         <div className="who">
           {demo ? <span className="demo-pill">Demo mode</span> : <span className="muted">{email}</span>}
@@ -125,6 +131,7 @@ export function Workspace({ email, onLogout, demo = false }: Props) {
         <WritePage apps={tracker.apps} answers={answers.answers} setAnswers={answers.setAnswers} updateApp={tracker.update} name={profile.personal.fullName} />
       )}
       {page === 'share' && !demo && <SharePage profile={profile} />}
+      {page === 'account' && !demo && <AccountPage email={email} onLogout={onLogout} />}
       {page === 'tracker' && <TrackerPage apps={tracker.apps} update={tracker.update} setStatus={tracker.setStatus} remove={tracker.remove} />}
       <ConfirmDialog
         open={confirmSignOut}

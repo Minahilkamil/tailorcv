@@ -74,3 +74,7 @@ class RateLimiter:
 
 
 forgot_password_limiter = RateLimiter(max_calls=5, window_seconds=3600)
+
+# Change-password and delete-account are signed-in actions but still worth capping per user,
+# so a stolen session cannot be used to hammer them or brute-force the current password here.
+account_limiter = RateLimiter(max_calls=10, window_seconds=3600)

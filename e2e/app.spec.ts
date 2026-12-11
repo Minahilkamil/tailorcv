@@ -186,3 +186,58 @@ test('public page: publish, respect privacy choices, follow profile edits, unpub
   await expect(pub.getByText('This page is not available')).toBeVisible();
   await visitor.close();
 });
+
+test('account settings: change the password, then sign in with the new one', async ({ page }) => {
+  const email = `e2e-pwchange-${Date.now()}@example.com`;
+  await register(page, email);
+  await page.getByRole('button', { name: 'Start from scratch' }).click();
+
+  await tab(page, /^Account$/).click();
+  await page.getByLabel('Current password', { exact: true }).fill(PASSWORD);
+  await page.getByLabel('New password', { exact: true }).fill('new-horse-2');
+  await page.getByLabel('Confirm new password', { exact: true }).fill('new-horse-2');
+  await page.getByRole('button', { name: 'Update password' }).click();
+  await expect(page.getByText('Password updated.')).toBeVisible();
+
+  // Sign out, then back in with the new password
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill('new-horse-2');
+  await page.getByRole('button', { name: 'Sign in' }).first().click();
+  await expect(tab(page, /^Account$/)).toBeVisible();
+});
+
+test('account settings: a wrong current password shows a clear error and keeps you signed in', async ({ page }) => {
+  const email = `e2e-pwwrong-${Date.now()}@example.com`;
+  await register(page, email);
+  await page.getByRole('button', { name: 'Start from scratch' }).click();
+
+  await tab(page, /^Account$/).click();
+  await page.getByLabel('Current password', { exact: true }).fill('not-the-password');
+  await page.getByLabel('New password', { exact: true }).fill('new-horse-2');
+  await page.getByLabel('Confirm new password', { exact: true }).fill('new-horse-2');
+  await page.getByRole('button', { name: 'Update password' }).click();
+  await expect(page.getByRole('alert')).toContainText('current password is incorrect');
+  await expect(tab(page, /^Account$/)).toBeVisible();
+});
+
+test('account settings: delete the account, then signing in fails', async ({ page }) => {
+  const email = `e2e-delete-${Date.now()}@example.com`;
+  await register(page, email);
+  await page.getByRole('button', { name: 'Start from scratch' }).click();
+
+  await tab(page, /^Account$/).click();
+  await page.getByLabel('Type your password to delete', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Delete account' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete my account' }).click();
+  await expect(page.getByText('Your account has been deleted.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+
+  // The account is gone: signing in again is rejected
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).first().click();
+  await expect(page.getByRole('alert')).toContainText('Wrong email or password');
+});

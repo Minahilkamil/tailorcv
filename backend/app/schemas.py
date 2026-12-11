@@ -56,6 +56,22 @@ class ResetPasswordIn(BaseModel):
     _password = field_validator("new_password")(_validate_password)
 
 
+class ChangePasswordIn(BaseModel):
+    current_password: str
+    new_password: str
+
+    _current = field_validator("current_password")(_check_length)
+    _new = field_validator("new_password")(_validate_password)
+
+
+class DeleteAccountIn(BaseModel):
+    # Either the account password or the literal word "DELETE" is accepted, so the check
+    # mirrors the confirm step in the UI. Length is validated like every other password.
+    password: str
+
+    _password = field_validator("password")(_check_length)
+
+
 class MessageOut(BaseModel):
     message: str
 
