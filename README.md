@@ -110,7 +110,6 @@ Storage is behind repository interfaces; `src/lib/repositories.ts` talks to the 
 - [ ] Email verification.
 - [ ] Password-reset **email**: the reset flow, tokens and pages are built, but no email
       provider is connected yet, so a live "Forgot password" request does not send a real email.
-- [x] Delete account
 - [ ] Export all data; privacy policy
 - [ ] Database migrations (Alembic) and error monitoring
 - [ ] CV import (PDF/Word), Word export, more templates
