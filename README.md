@@ -2,6 +2,8 @@
 
 **Live app:** <https://tailorcv-izje.vercel.app>
 
+**Deployed with:** Vercel (frontend + backend), Neon Postgres, and GitHub Actions CI.
+
 Paste a job description, get a CV re-rendered for that job. The AI only *selects*
 from your verified master profile; it never writes new claims.
 
@@ -45,7 +47,7 @@ Screenshots use made-up sample data. Regenerate them with `npm run screenshots` 
 
 ## Run (two terminals)
 1. Backend (Python/FastAPI): follow `backend/README.md`, then `uvicorn app.main:app --reload` (port 8000).
-2. Frontend:
+2. Frontend (Vite dev server, port 5173):
 ```bash
 copy .env.example .env      # Windows (cp on Mac/Linux)
 npm install
@@ -71,7 +73,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs all of the above on every push.
 - [x] 4. Match score + honest gap list (shipped together with 3)
 - [x] 5a. Python FastAPI backend: accounts (JWT), cloud storage, one-time upload of browser data
 - [x] 5b. Free AI keyword extraction (Gemini free tier) with cache, daily limit and automatic fallback
-- [x] 8. Deploy prep: Neon Postgres + Render + Vercel, login throttling, closable sign-ups (see DEPLOY.md)
+- [x] 8. Deploy prep: Neon Postgres + Vercel (frontend + backend), login throttling, closable sign-ups (see DEPLOY.md)
 - [x] 6. Application tracker + follow-up reminders (saves the exact CV sent)
 - [x] 7. Cover letter / email draft, answers bank
 
@@ -93,9 +95,18 @@ Storage is behind repository interfaces; `src/lib/repositories.ts` talks to the 
 - [x] Tests and CI (unit, backend, real-browser E2E, GitHub Actions)
 - [x] Demo mode (no account, sample data kept in the browser tab)
 - [x] Public page for recruiters (`/u/your-name`), with server-side privacy filtering
+- [x] Auth forms polish: password show/hide toggle, "Confirm password", and a password strength meter
+- [x] Toasts and a sign-out confirmation dialog
+- [x] Account settings: change password and delete account
+- [x] Real PDF download (A4, selectable text, clickable links)
+- [x] Multiple saved CVs (one per job application), with new / rename / duplicate / delete
+- [x] Sticky header
 
 ## Still to do before opening it to the public
-- [ ] Email verification and password reset
-- [ ] Delete account and export all data; privacy policy
+- [ ] Email verification.
+- [ ] Password-reset **email**: the reset flow, tokens and pages are built, but no email
+      provider is connected yet, so a live "Forgot password" request does not send a real email.
+- [x] Delete account
+- [ ] Export all data; privacy policy
 - [ ] Database migrations (Alembic) and error monitoring
 - [ ] CV import (PDF/Word), Word export, more templates
