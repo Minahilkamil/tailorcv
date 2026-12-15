@@ -106,7 +106,7 @@ Storage is behind repository interfaces; `src/lib/repositories.ts` talks to the 
 - [x] Multiple saved CVs (one per job application), with new / rename / duplicate / delete
 - [x] Sticky header
 
-## Still to do before opening it to the public
+## Future work
 - [ ] Email verification.
 - [ ] Password-reset **email**: the reset flow, tokens and pages are built, but no email
       provider is connected yet, so a live "Forgot password" request does not send a real email.
