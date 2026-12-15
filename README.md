@@ -1,5 +1,9 @@
 # TailorCV
 
+[![CI](https://github.com/Minahilkamil/tailorcv/actions/workflows/ci.yml/badge.svg)](https://github.com/Minahilkamil/tailorcv/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Live demo](https://img.shields.io/badge/Live_demo-online-success.svg)](https://tailorcv-izje.vercel.app)
+
 **Live app:** <https://tailorcv-izje.vercel.app>
 
 **Deployed with:** Vercel (frontend + backend), Neon Postgres, and GitHub Actions CI.

@@ -46,6 +46,9 @@ export function ForgotPasswordPage() {
       <div className="card">
         <h2>Reset your password</h2>
         <p className="hint">Enter your email and we will send you a reset link.</p>
+        <p className="hint">
+          Password reset email is not enabled in this demo deployment. You can try the demo without an account, or create a new account.
+        </p>
         <Field label="Email">
           <input
             type="email"
